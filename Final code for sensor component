@@ -1,0 +1,29 @@
+
+const int IR1 = 2;
+const int IR2 = 3;
+const int PIEZO = A0;
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(IR1, INPUT_PULLUP);
+  pinMode(IR2, INPUT_PULLUP);
+}
+
+void loop() {
+  int peak = 0;
+  unsigned long start = millis();
+
+  while (millis() - start < 20) {
+    int reading = analogRead(PIEZO);
+    if (reading > peak) {
+      peak = reading;
+    }
+  }
+
+  Serial.print("IR1:");
+  Serial.print(digitalRead(IR1));
+  Serial.print("\tIR2:");
+  Serial.print(digitalRead(IR2));
+  Serial.print("\tImpact:");
+  Serial.println(peak);
+}
