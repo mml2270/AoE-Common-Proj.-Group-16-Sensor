@@ -3,27 +3,55 @@ const int IR1 = 2;
 const int IR2 = 3;
 const int PIEZO = A0;
 
+const int THRESHOLD = 150;
+const unsigned long WINDOW = 100;
+
+unsigned long beamTime = 0;
+unsigned long impactTime = 0;
+
+bool beamDetected = false;
+bool impactDetected = false;
+bool locked = false;
+
 void setup() {
-  Serial.begin(115200);
   pinMode(IR1, INPUT_PULLUP);
   pinMode(IR2, INPUT_PULLUP);
+  Serial.begin(115200);
 }
 
 void loop() {
-  int peak = 0;
-  unsigned long start = millis();
+  unsigned long now = millis();
 
-  while (millis() - start < 20) {
-    int reading = analogRead(PIEZO);
-    if (reading > peak) {
-      peak = reading;
-    }
+  bool bothBlocked =
+    digitalRead(IR1) == LOW &&
+    digitalRead(IR2) == LOW;
+
+  int impact = analogRead(PIEZO);
+
+  if (bothBlocked) {
+    beamTime = now;
+    beamDetected = true;
   }
 
-  Serial.print("IR1:");
-  Serial.print(digitalRead(IR1));
-  Serial.print("\tIR2:");
-  Serial.print(digitalRead(IR2));
-  Serial.print("\tImpact:");
-  Serial.println(peak);
+  if (impact >= THRESHOLD) {
+    impactTime = now;
+    impactDetected = true;
+  }
+
+  if (now - beamTime > WINDOW) {
+    beamDetected = false;
+  }
+
+  if (now - impactTime > WINDOW) {
+    impactDetected = false;
+  }
+
+  if (beamDetected && impactDetected && !locked) {
+    Serial.println("VALID SLAP");
+    locked = true;
+  }
+
+  if (!bothBlocked && !beamDetected && !impactDetected) {
+    locked = false;
+  }
 }
